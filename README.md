@@ -21,6 +21,25 @@ Built with Rust, [`ratatui`](https://ratatui.rs/), [`tokio`](https://tokio.rs/),
 
 ## Installation & Usage
 
+### Prebuilt Binaries (GitHub Releases)
+
+Download the latest archive for your platform from [GitHub Releases](https://github.com/Sasha-Zayets/kiro-code/releases/latest) (`macos-arm64`, `macos-x86_64`, `linux-x86_64`, `linux-arm64`), extract it, and place `kiro-code` on your `PATH`:
+
+```bash
+# Example (macOS Apple Silicon)
+curl -L https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.0-aarch64-apple-darwin.tar.gz | tar -xz
+sudo mv kiro-code-v0.1.0-aarch64-apple-darwin/kiro-code /usr/local/bin/
+```
+
+### Install via Cargo
+
+```bash
+# Directly from GitHub
+cargo install --git https://github.com/Sasha-Zayets/kiro-code
+```
+
+### Build from Source
+
 ```bash
 # Build release binary
 cargo build --release
