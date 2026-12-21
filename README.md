@@ -19,45 +19,74 @@ Built with Rust, [`ratatui`](https://ratatui.rs/), [`tokio`](https://tokio.rs/),
 - **Git `2.30+`**
 - **`kiro-cli`** installed and available on `PATH`
 
-## Installation & Usage
+## Installation
 
 ### Prebuilt Binaries (GitHub Releases)
 
-Download the latest archive for your platform from [GitHub Releases](https://github.com/Sasha-Zayets/kiro-code/releases/latest) (`macos-arm64`, `macos-x86_64`, `linux-x86_64`, `linux-arm64`), extract it, and place `kiro-code` on your `PATH`:
+No Rust toolchain required. Download the latest archive for your platform from [GitHub Releases](https://github.com/Sasha-Zayets/kiro-code/releases/latest):
 
 ```bash
-# Example (macOS Apple Silicon)
-curl -L https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.0-aarch64-apple-darwin.tar.gz | tar -xz
+# macOS (Apple Silicon)
+curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.0-aarch64-apple-darwin.tar.gz | tar -xz
 sudo mv kiro-code-v0.1.0-aarch64-apple-darwin/kiro-code /usr/local/bin/
+rm -rf kiro-code-v0.1.0-aarch64-apple-darwin
+
+# macOS (Intel)
+curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.0-x86_64-apple-darwin.tar.gz | tar -xz
+sudo mv kiro-code-v0.1.0-x86_64-apple-darwin/kiro-code /usr/local/bin/
+rm -rf kiro-code-v0.1.0-x86_64-apple-darwin
+
+# Linux (x86_64)
+curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.0-x86_64-unknown-linux-gnu.tar.gz | tar -xz
+sudo mv kiro-code-v0.1.0-x86_64-unknown-linux-gnu/kiro-code /usr/local/bin/
+rm -rf kiro-code-v0.1.0-x86_64-unknown-linux-gnu
+
+# Linux (ARM64)
+curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.0-aarch64-unknown-linux-gnu.tar.gz | tar -xz
+sudo mv kiro-code-v0.1.0-aarch64-unknown-linux-gnu/kiro-code /usr/local/bin/
+rm -rf kiro-code-v0.1.0-aarch64-unknown-linux-gnu
 ```
+
+*(SHA-256 checksums `.sha256` are attached to every release.)*
 
 ### Install via Cargo
 
 ```bash
-# Directly from GitHub
+# Install directly from GitHub
 cargo install --git https://github.com/Sasha-Zayets/kiro-code
+
+# Update to the latest version
+cargo install --git https://github.com/Sasha-Zayets/kiro-code --force
 ```
 
 ### Build from Source
 
 ```bash
-# Build release binary
+git clone https://github.com/Sasha-Zayets/kiro-code.git
+cd kiro-code
 cargo build --release
+```
 
+## Usage
+
+```bash
 # Launch in the current git repository
+kiro-code
+
+# Or run via Cargo from source
 cargo run --release
 
 # Launch targeting another repository
-./target/release/kiro-code /path/to/your-repo
+kiro-code /path/to/your-repo
 
 # Force legacy ACP v2 engine (default is v3)
-./target/release/kiro-code --engine v2 /path/to/your-repo
+kiro-code --engine v2 /path/to/your-repo
 
 # Launch with specific agent, model, or effort
-./target/release/kiro-code --agent default --effort high /path/to/your-repo
+kiro-code --agent default --effort high /path/to/your-repo
 
 # Resume an existing session on launch
-./target/release/kiro-code --resume /path/to/your-repo
+kiro-code --resume /path/to/your-repo
 
 # Inspect discovered worktrees, .kiro catalog, and MCP config as JSON (no TUI)
 ./target/release/kiro-code --check-env /path/to/your-repo
