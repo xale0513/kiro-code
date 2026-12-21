@@ -23,26 +23,26 @@ Built with Rust, [`ratatui`](https://ratatui.rs/), [`tokio`](https://tokio.rs/),
 
 ### Prebuilt Binaries (GitHub Releases)
 
-No Rust toolchain required. Download the latest archive for your platform from [GitHub Releases](https://github.com/Sasha-Zayets/kiro-code/releases/latest):
+No Rust toolchain required. Download the latest archive for your platform from [GitHub Releases](https://github.com/xale0513/kiro-code/releases/latest):
 
 ```bash
 # macOS (Apple Silicon)
-curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.1-aarch64-apple-darwin.tar.gz | tar -xz
+curl -fL https://github.com/xale0513/kiro-code/releases/latest/download/kiro-code-v0.1.1-aarch64-apple-darwin.tar.gz | tar -xz
 sudo mv kiro-code-v0.1.1-aarch64-apple-darwin/kiro-code /usr/local/bin/
 rm -rf kiro-code-v0.1.1-aarch64-apple-darwin
 
 # macOS (Intel)
-curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.1-x86_64-apple-darwin.tar.gz | tar -xz
+curl -fL https://github.com/xale0513/kiro-code/releases/latest/download/kiro-code-v0.1.1-x86_64-apple-darwin.tar.gz | tar -xz
 sudo mv kiro-code-v0.1.1-x86_64-apple-darwin/kiro-code /usr/local/bin/
 rm -rf kiro-code-v0.1.1-x86_64-apple-darwin
 
 # Linux (x86_64)
-curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.1-x86_64-unknown-linux-gnu.tar.gz | tar -xz
+curl -fL https://github.com/xale0513/kiro-code/releases/latest/download/kiro-code-v0.1.1-x86_64-unknown-linux-gnu.tar.gz | tar -xz
 sudo mv kiro-code-v0.1.1-x86_64-unknown-linux-gnu/kiro-code /usr/local/bin/
 rm -rf kiro-code-v0.1.1-x86_64-unknown-linux-gnu
 
 # Linux (ARM64)
-curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.1-aarch64-unknown-linux-gnu.tar.gz | tar -xz
+curl -fL https://github.com/xale0513/kiro-code/releases/latest/download/kiro-code-v0.1.1-aarch64-unknown-linux-gnu.tar.gz | tar -xz
 sudo mv kiro-code-v0.1.1-aarch64-unknown-linux-gnu/kiro-code /usr/local/bin/
 rm -rf kiro-code-v0.1.1-aarch64-unknown-linux-gnu
 ```
@@ -53,16 +53,16 @@ rm -rf kiro-code-v0.1.1-aarch64-unknown-linux-gnu
 
 ```bash
 # Install directly from GitHub
-cargo install --git https://github.com/Sasha-Zayets/kiro-code
+cargo install --git https://github.com/xale0513/kiro-code
 
 # Update to the latest version
-cargo install --git https://github.com/Sasha-Zayets/kiro-code --force
+cargo install --git https://github.com/xale0513/kiro-code --force
 ```
 
 ### Build from Source
 
 ```bash
-git clone https://github.com/Sasha-Zayets/kiro-code.git
+git clone https://github.com/xale0513/kiro-code.git
 cd kiro-code
 cargo build --release
 ```
