@@ -129,6 +129,41 @@ pub enum SidebarRow {
 }
 
 #[derive(Debug, Clone)]
+pub enum ContextMenuAction {
+    OpenProject(usize),
+    NewEnvForProject(usize),
+    RenameProject(usize),
+    RemoveProject { project_idx: usize, return_to_picker: bool },
+    SwitchEnv(usize, usize),
+    NewChatTabForEnv { env_id: String },
+    OpenTermForEnv { project_idx: usize, env_idx: usize },
+    RenameEnv(usize, usize),
+    RemoveEnv(usize, usize),
+    RenameChatTab { env_id: String, chat_id: u64 },
+    CloseChatTab { env_id: String, chat_id: u64 },
+    NewChatTab { env_id: String },
+    RenameTermTab { env_id: String, term_id: u64 },
+    CloseTermTab { env_id: String, term_id: u64 },
+    NewTermTab { env_id: String },
+}
+
+#[derive(Debug, Clone)]
+pub struct ContextMenuItem {
+    pub label: String,
+    pub danger: bool,
+    pub action: ContextMenuAction,
+}
+
+#[derive(Debug, Clone)]
+pub struct ContextMenuState {
+    pub x: u16,
+    pub y: u16,
+    pub title: String,
+    pub items: Vec<ContextMenuItem>,
+    pub cursor: usize,
+}
+
+#[derive(Debug, Clone)]
 pub enum RenameTarget {
     Project(usize),
     Environment(usize, usize),
@@ -547,6 +582,8 @@ pub struct LayoutHitMap {
     pub modal: Option<Rect>,
     pub modal_list: Option<Rect>,
     pub mcp_filter_tabs: Vec<(Rect, McpToolFilter)>,
+    pub context_menu: Option<Rect>,
+    pub context_menu_items: Vec<(Rect, usize)>,
 }
 
 impl LayoutHitMap {
@@ -662,6 +699,7 @@ pub struct App {
     pub telemetry: TelemetryStore,
     pub git_view: GitViewState,
     pub modal: Option<ModalState>,
+    pub context_menu: Option<ContextMenuState>,
     pub should_quit: bool,
     pub pending_suspend_shell: Option<PathBuf>,
     pub tick_count: u64,
@@ -785,6 +823,7 @@ impl App {
             telemetry,
             git_view: GitViewState::default(),
             modal: None,
+            context_menu: None,
             should_quit: false,
             pending_suspend_shell: None,
             tick_count: 0,
@@ -1409,6 +1448,426 @@ impl App {
             env_count: proj.environments.len(),
             return_to_picker,
         });
+    }
+
+    pub fn handle_right_click(&mut self, col: u16, row: u16) -> bool {
+        // 1. Inside ProjectPicker modal: right-click a saved project to open/remove from list
+        if let Some(ModalState::ProjectPicker { query, .. }) = self.modal.clone() {
+            if let Some(list_area) = self.hit_map.modal_list
+                && rect_contains(Some(list_area), col, row)
+            {
+                let items = self.filtered_project_picker_items(&query);
+                let rel_y = row.saturating_sub(list_area.y) as usize;
+                let slot = rel_y / 2;
+                if let Some(ProjectPickerItem::Saved {
+                    project_idx, name, ..
+                }) = items.get(slot)
+                {
+                    let pi = *project_idx;
+                    let mut menu_items = vec![ContextMenuItem {
+                        label: "Open project".to_string(),
+                        danger: false,
+                        action: ContextMenuAction::OpenProject(pi),
+                    }];
+                    if self.manifest.projects.len() > 1 {
+                        menu_items.push(ContextMenuItem {
+                            label: "Remove from list (keep files)".to_string(),
+                            danger: true,
+                            action: ContextMenuAction::RemoveProject {
+                                project_idx: pi,
+                                return_to_picker: true,
+                            },
+                        });
+                    }
+                    self.context_menu = Some(ContextMenuState {
+                        x: col,
+                        y: row,
+                        title: name.clone(),
+                        items: menu_items,
+                        cursor: 0,
+                    });
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        if self.modal.is_some() {
+            return false;
+        }
+
+        // 2. Sidebar rows: ProjectHeader & EnvItem
+        for (rect, srow) in self.hit_map.sidebar_rows.clone() {
+            if rect_contains(Some(rect), col, row) {
+                match srow {
+                    SidebarRow::ProjectHeader { project_idx } => {
+                        let Some(proj) = self.manifest.projects.get(project_idx) else {
+                            return false;
+                        };
+                        let mut menu_items = vec![
+                            ContextMenuItem {
+                                label: "New environment".to_string(),
+                                danger: false,
+                                action: ContextMenuAction::NewEnvForProject(project_idx),
+                            },
+                            ContextMenuItem {
+                                label: "Rename project".to_string(),
+                                danger: false,
+                                action: ContextMenuAction::RenameProject(project_idx),
+                            },
+                        ];
+                        if self.manifest.projects.len() > 1 {
+                            menu_items.push(ContextMenuItem {
+                                label: "Remove from list (keep files)".to_string(),
+                                danger: true,
+                                action: ContextMenuAction::RemoveProject {
+                                    project_idx,
+                                    return_to_picker: false,
+                                },
+                            });
+                        }
+                        self.context_menu = Some(ContextMenuState {
+                            x: col,
+                            y: row,
+                            title: proj.name.clone(),
+                            items: menu_items,
+                            cursor: 0,
+                        });
+                        return true;
+                    }
+                    SidebarRow::EnvItem {
+                        project_idx,
+                        env_idx,
+                    } => {
+                        let Some(proj) = self.manifest.projects.get(project_idx) else {
+                            return false;
+                        };
+                        let Some(env) = proj.environments.get(env_idx) else {
+                            return false;
+                        };
+                        let mut menu_items = vec![
+                            ContextMenuItem {
+                                label: "Switch to environment".to_string(),
+                                danger: false,
+                                action: ContextMenuAction::SwitchEnv(project_idx, env_idx),
+                            },
+                            ContextMenuItem {
+                                label: "New chat tab".to_string(),
+                                danger: false,
+                                action: ContextMenuAction::NewChatTabForEnv {
+                                    env_id: env.id.clone(),
+                                },
+                            },
+                            ContextMenuItem {
+                                label: "Open terminal".to_string(),
+                                danger: false,
+                                action: ContextMenuAction::OpenTermForEnv {
+                                    project_idx,
+                                    env_idx,
+                                },
+                            },
+                            ContextMenuItem {
+                                label: "Rename environment".to_string(),
+                                danger: false,
+                                action: ContextMenuAction::RenameEnv(project_idx, env_idx),
+                            },
+                        ];
+                        if proj.environments.len() > 1 {
+                            menu_items.push(ContextMenuItem {
+                                label: "Remove environment".to_string(),
+                                danger: true,
+                                action: ContextMenuAction::RemoveEnv(project_idx, env_idx),
+                            });
+                        }
+                        self.context_menu = Some(ContextMenuState {
+                            x: col,
+                            y: row,
+                            title: env.name.clone(),
+                            items: menu_items,
+                            cursor: 0,
+                        });
+                        return true;
+                    }
+                }
+            }
+        }
+
+        // 3. Chat tabs
+        if let Some(eid) = self.active_env_id.clone() {
+            for (rect, chat_id) in self.hit_map.chat_tabs.clone() {
+                if rect_contains(Some(rect), col, row) {
+                    let title = self
+                        .sessions
+                        .tabs_for_env(&eid)
+                        .iter()
+                        .find(|t| t.id == chat_id)
+                        .map(|t| t.title.clone())
+                        .unwrap_or_else(|| "Chat".to_string());
+                    let tab_count = self.sessions.tabs_for_env(&eid).len();
+                    let mut menu_items = vec![
+                        ContextMenuItem {
+                            label: "Rename tab".to_string(),
+                            danger: false,
+                            action: ContextMenuAction::RenameChatTab {
+                                env_id: eid.clone(),
+                                chat_id,
+                            },
+                        },
+                        ContextMenuItem {
+                            label: "New chat tab".to_string(),
+                            danger: false,
+                            action: ContextMenuAction::NewChatTab {
+                                env_id: eid.clone(),
+                            },
+                        },
+                    ];
+                    if tab_count > 1 {
+                        menu_items.push(ContextMenuItem {
+                            label: "Close tab".to_string(),
+                            danger: true,
+                            action: ContextMenuAction::CloseChatTab {
+                                env_id: eid,
+                                chat_id,
+                            },
+                        });
+                    }
+                    self.context_menu = Some(ContextMenuState {
+                        x: col,
+                        y: row,
+                        title,
+                        items: menu_items,
+                        cursor: 0,
+                    });
+                    return true;
+                }
+            }
+
+            // 4. Term tabs
+            for (rect, term_id) in self.hit_map.term_tabs.clone() {
+                if rect_contains(Some(rect), col, row) {
+                    let title = self
+                        .ptys
+                        .tabs_for_env(&eid)
+                        .iter()
+                        .find(|t| t.id == term_id)
+                        .map(|t| t.title.clone())
+                        .unwrap_or_else(|| "Term".to_string());
+                    let tab_count = self.ptys.tabs_for_env(&eid).len();
+                    let mut menu_items = vec![
+                        ContextMenuItem {
+                            label: "Rename tab".to_string(),
+                            danger: false,
+                            action: ContextMenuAction::RenameTermTab {
+                                env_id: eid.clone(),
+                                term_id,
+                            },
+                        },
+                        ContextMenuItem {
+                            label: "New term tab".to_string(),
+                            danger: false,
+                            action: ContextMenuAction::NewTermTab {
+                                env_id: eid.clone(),
+                            },
+                        },
+                    ];
+                    if tab_count > 1 {
+                        menu_items.push(ContextMenuItem {
+                            label: "Close tab".to_string(),
+                            danger: true,
+                            action: ContextMenuAction::CloseTermTab {
+                                env_id: eid,
+                                term_id,
+                            },
+                        });
+                    }
+                    self.context_menu = Some(ContextMenuState {
+                        x: col,
+                        y: row,
+                        title,
+                        items: menu_items,
+                        cursor: 0,
+                    });
+                    return true;
+                }
+            }
+        }
+
+        false
+    }
+
+    fn handle_context_menu_key(&mut self, key: KeyEvent) {
+        let Some(menu) = &mut self.context_menu else {
+            return;
+        };
+        match key.code {
+            KeyCode::Esc => {
+                self.context_menu = None;
+            }
+            KeyCode::Up | KeyCode::Char('k') => {
+                menu.cursor = menu.cursor.saturating_sub(1);
+            }
+            KeyCode::Down | KeyCode::Char('j') => {
+                if menu.cursor + 1 < menu.items.len() {
+                    menu.cursor += 1;
+                }
+            }
+            KeyCode::Enter => {
+                let action = menu.items.get(menu.cursor).map(|i| i.action.clone());
+                self.context_menu = None;
+                if let Some(act) = action {
+                    self.execute_context_menu_action(act);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn execute_context_menu_action(&mut self, action: ContextMenuAction) {
+        match action {
+            ContextMenuAction::OpenProject(pi) => {
+                if pi < self.manifest.projects.len() {
+                    self.switch_to_env(pi, 0, true);
+                    self.modal = None;
+                }
+            }
+            ContextMenuAction::NewEnvForProject(pi) => {
+                if let Some(proj) = self.manifest.projects.get(pi) {
+                    self.modal = Some(ModalState::NewEnvironment {
+                        project_idx: pi,
+                        project_name: proj.name.clone(),
+                        name: String::new(),
+                        branch: String::new(),
+                        is_worktree: true,
+                        open_term: false,
+                        field: 0,
+                    });
+                }
+            }
+            ContextMenuAction::RenameProject(pi) => {
+                if let Some(proj) = self.manifest.projects.get(pi) {
+                    self.modal = Some(ModalState::RenameItem {
+                        target: RenameTarget::Project(pi),
+                        label: "Project".into(),
+                        value: proj.name.clone(),
+                    });
+                }
+            }
+            ContextMenuAction::RemoveProject {
+                project_idx,
+                return_to_picker,
+            } => {
+                self.prompt_remove_project(project_idx, return_to_picker);
+            }
+            ContextMenuAction::SwitchEnv(pi, ei) => {
+                self.switch_to_env(pi, ei, true);
+            }
+            ContextMenuAction::NewChatTabForEnv { env_id } => {
+                if let Some((pi, ei)) = self.manifest.find_env_by_id(&env_id) {
+                    self.switch_to_env(pi, ei, true);
+                }
+                if let Some(cwd) = self.active_env_path() {
+                    self.sessions
+                        .create_chat_tab(&env_id, &cwd, self.config.engine, None);
+                    self.sessions
+                        .start_or_ensure_actor(&env_id, &cwd, &self.config, None, None, None);
+                    self.set_center_tab(CenterTab::Chat);
+                    self.save_workspace_state();
+                }
+            }
+            ContextMenuAction::OpenTermForEnv {
+                project_idx,
+                env_idx,
+            } => {
+                self.switch_to_env(project_idx, env_idx, true);
+                self.set_center_tab(CenterTab::Term);
+            }
+            ContextMenuAction::RenameEnv(pi, ei) => {
+                if let Some(env) = self
+                    .manifest
+                    .projects
+                    .get(pi)
+                    .and_then(|p| p.environments.get(ei))
+                {
+                    self.modal = Some(ModalState::RenameItem {
+                        target: RenameTarget::Environment(pi, ei),
+                        label: "Environment".into(),
+                        value: env.name.clone(),
+                    });
+                }
+            }
+            ContextMenuAction::RemoveEnv(pi, ei) => {
+                if let Some(env) = self
+                    .manifest
+                    .projects
+                    .get(pi)
+                    .and_then(|p| p.environments.get(ei))
+                    .cloned()
+                {
+                    let dirty = env.kind == EnvKind::Worktree
+                        && read_status_v2(&env.path).0.is_dirty();
+                    if dirty {
+                        self.modal = Some(ModalState::ConfirmDeleteWorktree {
+                            path: env.path,
+                            branch_label: env.name,
+                            is_dirty: true,
+                        });
+                    } else {
+                        self.remove_environment(pi, ei, false);
+                    }
+                }
+            }
+            ContextMenuAction::RenameChatTab { env_id, chat_id } => {
+                let cur = self
+                    .sessions
+                    .tabs_for_env(&env_id)
+                    .iter()
+                    .find(|t| t.id == chat_id)
+                    .map(|t| t.title.clone())
+                    .unwrap_or_default();
+                self.modal = Some(ModalState::RenameItem {
+                    target: RenameTarget::ChatTab { env_id, chat_id },
+                    label: "Chat Tab".into(),
+                    value: cur,
+                });
+            }
+            ContextMenuAction::CloseChatTab { env_id, chat_id } => {
+                self.sessions.close_chat_tab(&env_id, chat_id);
+                self.save_workspace_state();
+            }
+            ContextMenuAction::NewChatTab { env_id } => {
+                if let Some(cwd) = self.active_env_path() {
+                    self.sessions
+                        .create_chat_tab(&env_id, &cwd, self.config.engine, None);
+                    self.sessions
+                        .start_or_ensure_actor(&env_id, &cwd, &self.config, None, None, None);
+                    self.save_workspace_state();
+                }
+            }
+            ContextMenuAction::RenameTermTab { env_id, term_id } => {
+                let cur = self
+                    .ptys
+                    .tabs_for_env(&env_id)
+                    .iter()
+                    .find(|t| t.id == term_id)
+                    .map(|t| t.title.clone())
+                    .unwrap_or_default();
+                self.modal = Some(ModalState::RenameItem {
+                    target: RenameTarget::TermTab { env_id, term_id },
+                    label: "Terminal Tab".into(),
+                    value: cur,
+                });
+            }
+            ContextMenuAction::CloseTermTab { env_id, term_id } => {
+                self.ptys.close_tab(&env_id, term_id);
+                self.save_workspace_state();
+            }
+            ContextMenuAction::NewTermTab { env_id } => {
+                if let Some(cwd) = self.active_env_path() {
+                    let _ = self.ptys.create_tab(&env_id, &cwd, 24, 80, None);
+                    self.save_workspace_state();
+                }
+            }
+        }
     }
 
     pub fn active_worktree(&self) -> Option<&WorktreeInfo> {
@@ -2180,6 +2639,10 @@ impl App {
         match mouse.kind {
             MouseEventKind::ScrollUp => {
                 self.selection = None;
+                if let Some(menu) = &mut self.context_menu {
+                    menu.cursor = menu.cursor.saturating_sub(1);
+                    return true;
+                }
                 if self.try_forward_pty_mouse(mouse, col, row) {
                     return true;
                 }
@@ -2188,6 +2651,12 @@ impl App {
             }
             MouseEventKind::ScrollDown => {
                 self.selection = None;
+                if let Some(menu) = &mut self.context_menu {
+                    if menu.cursor + 1 < menu.items.len() {
+                        menu.cursor += 1;
+                    }
+                    return true;
+                }
                 if self.try_forward_pty_mouse(mouse, col, row) {
                     return true;
                 }
@@ -2196,6 +2665,23 @@ impl App {
             }
             MouseEventKind::Down(MouseButton::Left) => {
                 self.selection = None;
+                if let Some(menu) = self.context_menu.clone() {
+                    if let Some((_, idx)) = self
+                        .hit_map
+                        .context_menu_items
+                        .iter()
+                        .find(|(r, _)| rect_contains(Some(*r), col, row))
+                    {
+                        if let Some(item) = menu.items.get(*idx) {
+                            let action = item.action.clone();
+                            self.context_menu = None;
+                            self.execute_context_menu_action(action);
+                        }
+                    } else {
+                        self.context_menu = None;
+                    }
+                    return true;
+                }
                 // Check resize divider handles first when no modal is open (below top bar)!
                 if self.modal.is_none() && row >= 2 {
                     if let Some(sc) = self.hit_map.sidebar_resize_col
@@ -2338,10 +2824,23 @@ impl App {
                     false
                 }
             }
+            MouseEventKind::Down(MouseButton::Right) => {
+                self.selection = None;
+                if self.handle_right_click(col, row) {
+                    return true;
+                }
+                if rect_contains(self.hit_map.term_inner, col, row)
+                    && self.modal.is_none()
+                    && self.center_tab == CenterTab::Term
+                {
+                    self.focus = FocusArea::TermPane;
+                }
+                self.try_forward_pty_mouse(mouse, col, row)
+            }
             _ => {
                 if matches!(
                     mouse.kind,
-                    MouseEventKind::Down(MouseButton::Right | MouseButton::Middle)
+                    MouseEventKind::Down(MouseButton::Middle)
                 ) && rect_contains(self.hit_map.term_inner, col, row)
                     && self.modal.is_none()
                     && self.center_tab == CenterTab::Term
@@ -2873,6 +3372,10 @@ impl App {
         }
         if matches!(key.code, KeyCode::Esc | KeyCode::Enter) {
             self.selection = None;
+        }
+        if self.context_menu.is_some() {
+            self.handle_context_menu_key(key);
+            return;
         }
         if self.modal.is_some() {
             self.handle_modal_key(key);

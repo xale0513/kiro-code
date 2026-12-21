@@ -27,24 +27,24 @@ No Rust toolchain required. Download the latest archive for your platform from [
 
 ```bash
 # macOS (Apple Silicon)
-curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.0-aarch64-apple-darwin.tar.gz | tar -xz
-sudo mv kiro-code-v0.1.0-aarch64-apple-darwin/kiro-code /usr/local/bin/
-rm -rf kiro-code-v0.1.0-aarch64-apple-darwin
+curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.1-aarch64-apple-darwin.tar.gz | tar -xz
+sudo mv kiro-code-v0.1.1-aarch64-apple-darwin/kiro-code /usr/local/bin/
+rm -rf kiro-code-v0.1.1-aarch64-apple-darwin
 
 # macOS (Intel)
-curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.0-x86_64-apple-darwin.tar.gz | tar -xz
-sudo mv kiro-code-v0.1.0-x86_64-apple-darwin/kiro-code /usr/local/bin/
-rm -rf kiro-code-v0.1.0-x86_64-apple-darwin
+curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.1-x86_64-apple-darwin.tar.gz | tar -xz
+sudo mv kiro-code-v0.1.1-x86_64-apple-darwin/kiro-code /usr/local/bin/
+rm -rf kiro-code-v0.1.1-x86_64-apple-darwin
 
 # Linux (x86_64)
-curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.0-x86_64-unknown-linux-gnu.tar.gz | tar -xz
-sudo mv kiro-code-v0.1.0-x86_64-unknown-linux-gnu/kiro-code /usr/local/bin/
-rm -rf kiro-code-v0.1.0-x86_64-unknown-linux-gnu
+curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.1-x86_64-unknown-linux-gnu.tar.gz | tar -xz
+sudo mv kiro-code-v0.1.1-x86_64-unknown-linux-gnu/kiro-code /usr/local/bin/
+rm -rf kiro-code-v0.1.1-x86_64-unknown-linux-gnu
 
 # Linux (ARM64)
-curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.0-aarch64-unknown-linux-gnu.tar.gz | tar -xz
-sudo mv kiro-code-v0.1.0-aarch64-unknown-linux-gnu/kiro-code /usr/local/bin/
-rm -rf kiro-code-v0.1.0-aarch64-unknown-linux-gnu
+curl -fL https://github.com/Sasha-Zayets/kiro-code/releases/latest/download/kiro-code-v0.1.1-aarch64-unknown-linux-gnu.tar.gz | tar -xz
+sudo mv kiro-code-v0.1.1-aarch64-unknown-linux-gnu/kiro-code /usr/local/bin/
+rm -rf kiro-code-v0.1.1-aarch64-unknown-linux-gnu
 ```
 
 *(SHA-256 checksums `.sha256` are attached to every release.)*
@@ -127,6 +127,15 @@ kiro-code --resume /path/to/your-repo
 - **Git View:** `1`/`2`/`3` switch Changes / Branches / Commits · `s` stage/unstage · `S` stage all · `m` commit · `B` diff `base...HEAD` · `r` refresh · `i` Chat · `t` Term · `Esc` back to Chat
 - **PTY Term:** `Shift+PgUp` / `Shift+PgDn` scrollback · `Ctrl+T` / `Ctrl+]` return to Chat · `Ctrl+G` switch to Git
 - **Nav Mode (after `Esc` in Chat):** `Tab` / `Shift+Tab` cycle focus · `Space` collapse/expand tool block · `T` suspend TUI into full-screen `$SHELL`
+
+### Mouse & Context Menus
+
+The center pane keeps a unified mode bar at the top (`Chat ^] | Git (N) ^G | Term ^T │ project / env [wt]`) so you can click or press shortcuts to switch views within the active project and worktree.
+
+**Right-click** opens a context menu on:
+- **Projects (sidebar & `Ctrl+P` picker):** Open · New environment · Rename · **Remove from list (keep files)** *(stops sessions & PTYs; never deletes repository files on disk)*
+- **Environments (sidebar):** Switch · New chat tab · Open terminal · Rename · Remove environment
+- **Chat & Term tabs:** Rename tab · New tab · Close tab
 
 ## Slash Commands
 

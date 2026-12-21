@@ -1,12 +1,12 @@
 use ratatui::Frame;
 use ratatui::layout::Rect;
-use ratatui::style::{Color, Modifier, Style};
+use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::Paragraph;
 use unicode_width::UnicodeWidthStr;
 
-use crate::app::{App, CenterTab};
-use crate::ui::theme::{ACCENT, ERR, HAIRLINE, MUTED, OK, SUBTLE, TEXT_PRIMARY, WARN};
+use crate::app::App;
+use crate::ui::theme::{ACCENT, ERR, MUTED, SUBTLE, TEXT_PRIMARY, WARN};
 
 pub fn render_top_bar(f: &mut Frame, area: Rect, app: &mut App) {
     let repo_name = app
@@ -59,49 +59,6 @@ pub fn render_top_bar(f: &mut Frame, area: Rect, app: &mut App) {
         Style::default().fg(SUBTLE),
     );
 
-    let git_dirty = if app.center_tab == CenterTab::Git {
-        app.git_view.snapshot.changed_files.len()
-    } else {
-        app.active_worktree()
-            .map(|w| w.summary.staged + w.summary.modified + w.summary.untracked)
-            .unwrap_or(0)
-    };
-    let git_label = if git_dirty > 0 {
-        format!(" Git ({git_dirty}) ")
-    } else {
-        " Git ".to_string()
-    };
-
-    let tabs: [(CenterTab, String, &str); 3] = [
-        (CenterTab::Chat, " Chat ".to_string(), "^] "),
-        (CenterTab::Git, git_label, "^G "),
-        (CenterTab::Term, " Term ".to_string(), "^T "),
-    ];
-    for (tab, label, key_hint) in tabs {
-        let tab_x = col_x;
-        let w = (UnicodeWidthStr::width(label.as_str()) + UnicodeWidthStr::width(key_hint)) as u16;
-        app.hit_map
-            .top_tabs
-            .push((Rect::new(tab_x, area.y, w, 1), tab));
-        let (lbl_style, hint_style) = if app.center_tab == tab {
-            (
-                Style::default()
-                    .fg(Color::Black)
-                    .bg(ACCENT)
-                    .add_modifier(Modifier::BOLD),
-                Style::default().fg(Color::Black).bg(ACCENT),
-            )
-        } else {
-            (
-                Style::default().fg(TEXT_PRIMARY).bg(HAIRLINE),
-                Style::default().fg(MUTED).bg(HAIRLINE),
-            )
-        };
-        push_span(&mut spans, &mut col_x, label, lbl_style);
-        push_span(&mut spans, &mut col_x, key_hint.to_string(), hint_style);
-        push_span(&mut spans, &mut col_x, " ".to_string(), Style::default());
-    }
-
     if running > 0 {
         push_span(
             &mut spans,
@@ -126,24 +83,10 @@ pub fn render_top_bar(f: &mut Frame, area: Rect, app: &mut App) {
             Style::default().fg(ERR),
         );
     }
-    if let Some(env) = app.active_env() {
-        let label = if env.branch != env.name && !env.branch.is_empty() {
-            format!("  · {} (⎇ {}) [{}]", env.name, env.branch, env.kind.short_badge())
-        } else {
-            format!("  · {} [{}]", env.name, env.kind.short_badge())
-        };
-        push_span(
-            &mut spans,
-            &mut col_x,
-            label,
-            Style::default().fg(OK),
-        );
-    }
-
     push_span(
         &mut spans,
         &mut col_x,
-        "   │  ^\\ cycle · ^B/^I panes · Alt+M mouse · / cmds · F1 help".to_string(),
+        "   │  ^G Git · ^T Term · ^] Chat · ^P Projects · ^K Worktrees · F1 Help".to_string(),
         Style::default().fg(MUTED),
     );
 

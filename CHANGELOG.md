@@ -7,7 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-22
+
 ### Added
+- Right-click context menus across the sidebar (Projects & Environments), Project Picker (`Ctrl+P`), and Chat/Term tabs — including **Remove from list (keep files)** for projects.
+- Unified center pane mode bar (`Chat ^] | Git (N) ^G | Term ^T │ project / env [wt]`) placed directly above view tabs so switching always stays scoped to the active project and worktree.
+
+### Changed
+- Simplified top bar keybinding hints (`^G Git · ^T Term · ^] Chat · ^P Projects · ^K Worktrees · F1 Help`).
+- Updated `README.md` with installation instructions for GitHub Releases, Cargo, and mouse/context menu docs.
+
+## [0.1.0] - 2026-12-21
 - Project removal from the workspace list via `Ctrl+D` / `Del` in Project Picker (`Ctrl+P`), `d` / `Del` on a project header in the sidebar (with confirmation modal; repository files on disk are never deleted), or `/project rm`.
 - Fast Copy-on-Write (CoW / reflink) cloning for worktree dependencies (`auto_clone_deps = true` for `node_modules`, `vendor`, `Pods` plus `post_create_copies`) and per-repository `.kiro-code.toml` hook overrides.
 - Universal, macOS-friendly view-switching shortcuts that work across Chat Input, Git, and live PTY Terminal (`Ctrl+G` toggle Git, `Ctrl+T` toggle Term, `Ctrl+]` return to Chat, `Ctrl+\` / `Ctrl+Tab` cycle views, `Alt+1/2/3` and `Ctrl+1/2/3` direct jump).
